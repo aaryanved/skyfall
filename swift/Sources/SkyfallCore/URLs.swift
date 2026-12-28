@@ -44,6 +44,31 @@ private let searchTemplates: [(names: [String], template: String)] = [
     (["hacker news"], "https://hn.algolia.com/?q=%@"),
 ]
 
+/// What a search query may keep as written in the query of a URL. `&`, `+`
+/// and `=` are allowed there, but in a value they end the query ("tom &
+/// jerry"), or are read as a space ("c++").
+private let queryValueAllowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=#"))
+
+/// Endings of file names that are no top-level domain. "Open report.pdf" is
+/// about a file: opened as https://report.pdf it would ask the network for a
+/// host named after it. Endings that are also domains (.app, .zip, .md) are
+/// left out.
+private let fileEndings: Set<String> = [
+    "pdf", "txt", "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "json", "xml", "yaml", "yml",
+    "html", "htm", "png", "jpg", "jpeg", "gif", "heic", "webp", "svg", "tiff", "bmp", "mp3", "mp4", "m4a",
+    "wav", "mkv", "avi", "dmg", "pkg", "tar", "gz", "rar", "swift", "js", "ts", "css", "plist", "ics",
+    "vcf", "epub", "ipynb",
+]
+
+/// True for an address written without a scheme whose host ends like a file
+/// name: "report.pdf", "notes.txt". "example.com/report.pdf" is an address.
+func namesAFile(_ address: String) -> Bool {
+    guard !address.contains("://") else { return false }
+    let host = address.prefix { !"/:?#".contains($0) }
+    guard let ending = host.split(separator: ".").last, host.contains(".") else { return false }
+    return fileEndings.contains(ending.lowercased())
+}
+
 /// Accept only http(s) URLs with a real host. Everything else is refused.
 public func validateHTTPURL(_ raw: String) -> String? {
     var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -101,7 +126,7 @@ private func gluedAddress(_ text: String) -> (verb: String, address: String, cle
         .replacingOccurrences(of: " dot ", with: ".")
         .prefix { !$0.isWhitespace }.trimmingCharacters(in: CharacterSet(charactersIn: ".,!?"))
     let labels = token.prefix { $0 != "/" }.split(separator: ".").map(String.init)
-    guard labels.count >= 2, !sitesNamedLikeAVerb.contains(labels[0]), validateHTTPURL(token) != nil,
+    guard labels.count >= 2, !sitesNamedLikeAVerb.contains(labels[0]), !namesAFile(token), validateHTTPURL(token) != nil,
         let verb = gluedVerbs.first(where: { labels[0].hasPrefix($0) })
     else { return nil }
     let first = labels[0].dropFirst(verb.count)
@@ -157,7 +182,7 @@ public func parseOpenURL(_ text: String) -> OpenURLRequest? {
     if let known = wellKnownSites[rest], let url = validateHTTPURL(known) {
         return OpenURLRequest(url: url, browser: browser)
     }
-    if rest.contains("."), let url = validateHTTPURL(rest) {
+    if rest.contains("."), !namesAFile(rest), let url = validateHTTPURL(rest) {
         return OpenURLRequest(url: url, browser: browser)
     }
     return nil
@@ -186,14 +211,14 @@ private func parseSearch(_ lowered: String) -> String? {
                     }
                     if query.hasPrefix("for ") { query = String(query.dropFirst(4)) }
                     guard !query.isEmpty else { return nil }
-                    let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+                    let encoded = query.addingPercentEncoding(withAllowedCharacters: queryValueAllowed) ?? query
                     return String(format: template, encoded)
                 }
             }
             if rest.hasPrefix("\(name) for ") {
                 let query = String(rest.dropFirst("\(name) for ".count)).trimmingCharacters(in: .whitespaces)
                 guard !query.isEmpty else { return nil }
-                let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+                let encoded = query.addingPercentEncoding(withAllowedCharacters: queryValueAllowed) ?? query
                 return String(format: template, encoded)
             }
         }

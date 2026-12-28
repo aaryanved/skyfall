@@ -59,6 +59,12 @@ public func agentStepNeedsConfirmation(
         )
         return needsConfirmation(task: "", label: button.label) || isRiskyControl(button) || isUnaskedChange(task: "", element: button)
             || givesPermission(button)
+    case .press(let combo) where combo.key == "delete":
+        // Deletes what is selected: a mail in Mail, a note in Notes, a
+        // reminder. In a text field it takes back a letter. With the focus
+        // unknown, what it would remove is unknown too.
+        guard let focused else { return true }
+        return !focused.isTextInput
     case .type(let text, let into) where text.contains(where: { $0.isNewline || $0 == "\t" }):
         // A line break can send what is in the field.
         return risky(.press(KeyCombo(modifiers: [], key: "return")), focused: into.map(field(of:)) ?? focused)

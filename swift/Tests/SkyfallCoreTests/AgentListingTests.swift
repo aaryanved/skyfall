@@ -106,6 +106,22 @@ import Testing
         #expect(!asks(space, focused: FocusedField(role: "AXTextField", label: "Name")))
     }
 
+    @Test("Delete waits for a click unless it only edits text")
+    func deleteKey() {
+        for name in ["delete", "backspace", "opt+delete"] {
+            let delete = PlannedAction.press(KeyCombo(machine: name)!)
+            // A selected message, note or row goes to the Trash.
+            #expect(asks(delete, app: "Mail", focused: FocusedField(role: "AXTable")), "\(name)")
+            #expect(asks(delete, app: "Notes", focused: FocusedField(role: "AXOutline")), "\(name)")
+            #expect(asks(delete, app: "Mail", focused: nil), "\(name)")
+            // In a field it takes back what was typed.
+            #expect(!asks(delete, app: "Mail", focused: FocusedField(role: "AXTextArea", label: "Message")), "\(name)")
+            #expect(!asks(delete, app: "Safari", focused: FocusedField(role: "AXTextField", label: "Name")), "\(name)")
+        }
+        #expect(asks(.press(KeyCombo(machine: "cmd+delete")!), app: "Finder", focused: FocusedField(role: "AXTextField")))
+        #expect(!asks(.press(KeyCombo(machine: "left")!), app: "Mail", focused: FocusedField(role: "AXTable")))
+    }
+
     @Test("A line break in a chat can send, a line in a document cannot")
     func lineBreaks() {
         let field = element("AXTextArea", "Message")

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Fix:** an agent's Delete key waits for your click when it would delete what is
+  selected, such as a mail, a note or a reminder. In a text field it still just erases.
+- **Fix:** "Scroll down by 10000000" no longer stops Skyfall: a scroll goes at most 20
+  half pages, as an agent's already did. "Scroll down by three" and "by 3 pages" go that far.
+- **Fix:** "search google for c++" and "search youtube for tom & jerry" search for what you
+  said, instead of "c" or "tom".
+- **Fix:** "Open report.pdf" is no longer opened as the website https://report.pdf, which
+  sent the file's name out as a web address.
 - **Fix:** Hold-to-talk captures Option-Space and releases the microphone when you let go,
   without typing a space into the app you are using.
 - **"Ignore sound from this Mac" works with any microphone:** until now it did nothing with a
