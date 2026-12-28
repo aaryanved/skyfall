@@ -212,7 +212,10 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
         // Use a combined-session source: some apps reject scroll events
         // from .privateState sources.
         let scrollSource = CGEventSource(stateID: .combinedSessionState) ?? source
-        let delta = Int32(max(1, abs(amount)) * Self.scrollPagePixels())
+        // Bounded before it is multiplied: a huge amount (or Int.min, whose
+        // abs traps) must not overflow the event's 32-bit delta.
+        let units = Int(min(max(1, amount.magnitude), UInt(maxScrollAmount)))
+        let delta = Int32(clamping: units * Self.scrollPagePixels())
         let wheel = direction == .up ? delta : -delta
         let event = CGEvent(
             scrollWheelEvent2Source: scrollSource, units: .pixel, wheelCount: 1,

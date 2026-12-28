@@ -358,7 +358,7 @@ extension RealSession {
             let element = try control()
             if element == nil { try inKnownApp() }
             title = "Scroll \(direction.rawValue)"
-            plan = [.scroll(direction: direction, amount: min(max(call.amount ?? 1, 1), 20), at: element)]
+            plan = [.scroll(direction: direction, amount: min(max(call.amount ?? 1, 1), maxScrollAmount), at: element)]
         case .drag:
             guard let element = try control() else { throw Refusal("Give the `id` of a control.") }
             guard let lines = call.lines.flatMap(agentLines) else {

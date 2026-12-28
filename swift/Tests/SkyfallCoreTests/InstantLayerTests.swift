@@ -38,6 +38,20 @@ struct GrammarTests {
         #expect(parseRequest("Scroll down by 3.") == .single(.scroll(.down, amount: 3)))
     }
 
+    @Test("How far a scroll goes is said in digits or words, and has a limit", arguments: [
+        ("scroll down by 3 pages", 3), ("scroll up by three", 3), ("scroll down by five times", 5),
+        ("scroll down by twenty-five", maxScrollAmount), ("scroll down by 10000000", maxScrollAmount),
+        ("scroll down by 99999999999999999999999", maxScrollAmount), ("scroll down by 0", 1),
+        ("scroll down by -4", 1), ("scroll down by", 1),
+    ])
+    func scrollAmount(text: String, amount: Int) {
+        guard case .single(.scroll(_, let parsed))? = parseRequest(text) else {
+            Issue.record("not a scroll: \(text)")
+            return
+        }
+        #expect(parsed == amount, "\(text)")
+    }
+
     @Test func pressRecognizesCombos() {
         #expect(parseRequest("press 7") == .single(.press(KeyCombo(modifiers: [], key: "7"))))
         #expect(parseRequest("hit cmd+shift+]") == .single(.press(KeyCombo(machine: "cmd+shift+]")!)))

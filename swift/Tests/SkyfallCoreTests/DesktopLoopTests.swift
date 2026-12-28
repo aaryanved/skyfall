@@ -32,6 +32,35 @@ struct URLParseTests {
         #expect(parsed?.url.contains("attention") == true)
     }
 
+    @Test("A search keeps the characters a query would cut or change", arguments: [
+        ("search google for c++", "https://www.google.com/search?q=c%2B%2B"),
+        ("search youtube for tom & jerry", "https://www.youtube.com/results?search_query=tom%20%26%20jerry"),
+        ("search for 2+2=4 on google", "https://www.google.com/search?q=2%2B2%3D4"),
+        ("search for c# on stack overflow", "https://stackoverflow.com/search?q=c%23"),
+        ("search for what is ai? on google", "https://www.google.com/search?q=what%20is%20ai?"),
+    ])
+    func searchQueryEncoding(text: String, url: String) {
+        #expect(parseOpenURL(text)?.url == url)
+    }
+
+    @Test("A file name is not opened as a website", arguments: [
+        "open report.pdf", "Open notes.txt.", "open budget.xlsx", "open index.html", "photo.jpg",
+        "Openreport.pdf", "open the slides.pptx in safari",
+    ])
+    func fileNames(text: String) {
+        #expect(parseOpenURL(text) == nil)
+        #expect(addressQuestion(text) == nil)
+    }
+
+    @Test("Addresses that only mention a file stay addresses", arguments: [
+        ("open example.com/report.pdf", "https://example.com/report.pdf"),
+        ("open https://example.com/notes.txt", "https://example.com/notes.txt"),
+        ("open amazon.de", "https://amazon.de"), ("open linear.app", "https://linear.app"),
+    ])
+    func addressesWithFiles(text: String, url: String) {
+        #expect(parseOpenURL(text)?.url == url)
+    }
+
     @Test("The browser an address is asked for in", arguments: [
         ("open github.com in Ardia", "ardia"), ("search for cats on youtube in Ardia.", "ardia"),
         ("open github.com using google chrome", "chrome"), ("open github.com", nil),

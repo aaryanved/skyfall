@@ -287,7 +287,7 @@ private func parseCommand(_ lowered: String, original: String) -> Command? {
         remainder = remainder.trimmingCharacters(in: .whitespaces)
         if remainder.hasPrefix("by") {
             let count = String(remainder.dropFirst(2)).trimmingCharacters(in: .whitespaces)
-            if let parsed = Int(count) { amount = parsed }
+            if let parsed = scrollCount(count) { amount = parsed }
             remainder = ""
         } else if ["a bit", "a little", "a little bit", "slightly"].contains(remainder) {
             amount = 1
@@ -417,6 +417,22 @@ private func parseCommand(_ lowered: String, original: String) -> Command? {
         }
     }
     return nil
+}
+
+/// The most one scroll request moves, in half pages: as much as an agent may.
+public let maxScrollAmount = 20
+
+/// How far "scroll down by …" goes: "3", "three", "3 pages", "five times".
+/// nil when no number is said. A number past the limit is the limit, so
+/// "by 10000000" scrolls far instead of overflowing the scroll event.
+func scrollCount(_ text: String) -> Int? {
+    var words = text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    if let unit = words.last, words.count > 1, ["page", "pages", "screen", "screens", "time", "times"].contains(unit) {
+        words.removeLast()
+    }
+    guard let digits = spokenNumber(words[...]), digits.allSatisfy({ $0.isASCII }) else { return nil }
+    // Only digits are left: a number too long for Int is past the limit too.
+    return min(max(Int(digits) ?? maxScrollAmount, 1), maxScrollAmount)
 }
 
 /// Split an open-list into name tokens on " and " / "," boundaries:
